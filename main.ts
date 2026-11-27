@@ -56,6 +56,16 @@ const height = image.readUInt32BE(20);
 if (width < 1 || height < 1 || width > MAX_DIMENSION || height > MAX_DIMENSION) {
   abort(`entry.png is ${width}x${height}px, outside the ${MAX_DIMENSION}x${MAX_DIMENSION} limit`);
 }
+// A PNG cut short during rendering still has a valid header, so check
+// the trailer too: the file must end with a proper IEND chunk — a
+// 4-byte length of 0, the ASCII chunk type "IEND", then its 4-byte CRC.
+const trailer = image.subarray(image.length - 12);
+if (
+  trailer.readUInt32BE(0) !== 0 ||
+  trailer.toString("latin1", 4, 8) !== "IEND"
+) {
+  abort("entry.png is missing a valid IEND trailer — the file may be truncated");
+}
 
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 const destination = resolve(outputDir, "entry.png");
